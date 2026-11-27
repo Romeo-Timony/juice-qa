@@ -98,20 +98,34 @@ OWASP Juice Shop - сложная распределенная одностра�
 
 ---
 
-## 4. Достигнутые результаты и метрики качества
+## 4. Достигнутые результаты, метрики качества и датасеты
 
-| Метрика | Значение | Как измеряется | Бизнес-эффект |
-| :--- | :---: | :--- | :--- |
-| Schema Compliance Rate (DoR Gate) | 100% | Pydantic v2 валидация в Seam 1 | Полное исключение задач с неполными требованиями из разработки |
-| Test Design Integrity & DeepEval Groundedness | >= 92% | DeepEval G-Eval Groundedness + детерминированный аудит тегов | 0 галлюцинированных или оторванных от требований тест-кейсов |
-| Ragas RAG Quality (4 метрики + Harmonic Score) | >= 96% | Context Precision, Context Recall, Faithfulness, Answer Relevancy | Точное извлечение селекторов Page Objects, эндпоинтов API и Pydantic-контрактов |
-| Promptfoo Regression Benchmark | 100% (8/8) | Автоматическое сравнение промптов v1.0_baseline vs v2.0_enterprise | Защита от регрессии промптов в 4 доменах (DoR, Test Design, Code Review, Delta) |
-| Syntax & Collect Validity | 100% | AST parse + Ruff + Docker изолированный collect | Предотвращение поломки CI/CD из-за синтаксических ошибок в сгенерированном коде |
-| Idempotency Leaks | 0 | SQLite `qaops_idempotency` audit | Исключение дублирования тикетов, веток, пушей и прогонов |
-| Recovery Rate (External Outages) | >= 88% | Статистика Circuit Breaker и Outbox | Бесперебойная работа при сбоях внешних API (Jira/Qase/Gemini) |
-| Release Quality Index (RQI) | 97.9 / 100 | Модуль `qaops.metrics` (5 Hard Gates + 2 Advisory + 7 AI Eval) | Объективное математическое решение о допуске релиза в прод (GO / NO-GO) |
-| Время полного прогона тестов | < 3 мин | Параллельное исполнение в CI/CD | Быстрый Time-to-Feedback для инженеров |
-| Покрытие автоматизацией тестового контура | 56 unit-тестов | Pytest в `tests/qaops/` (Seams 1-6 + DeepEval/RAG/Promptfoo) | 100% стабильность и предсказуемость самого фреймворка |
+### 4.1. Верифицированные метрики (Release Quality Index & AI EvalOps)
+
+| Метрика | Порог / Цель | Факт (`JS-40` / `JS-41` / `JS-42`) | Как измеряется | Бизнес-эффект |
+| :--- | :---: | :---: | :--- | :--- |
+| Schema Compliance Rate (DoR Gate) | `= 100%` | **`100%`** | Pydantic v2 валидация в Seam 1 | Полное исключение задач с неполными требованиями из разработки |
+| Test Design Integrity | `>= 90%` | **`100%`** | DeepEval G-Eval + детерминированный аудит тегов | 0 галлюцинированных или оторванных от требований тест-кейсов |
+| DeepEval Groundedness / Coverage | `>= 70%` / `>= 80%` | **`96.7–100%` / `100%`** | DeepEval `GEval` (`qaops/judge.py`) | 100% покрытие AC (позитив, негатив, BVA, OWASP) с опорой на контекст |
+| Ragas RAG Harmonic Score (4 метрики) | `>= 80%` | **`94.7–98.7%` / `96.4%` / `98.3%`** | Context Precision, Context Recall, Faithfulness, Answer Relevancy | Точное извлечение селекторов Page Objects, эндпоинтов API и Pydantic-контрактов |
+| Promptfoo Regression Benchmark | `= 100%` | **`100% (8/8)`**, `84.8% -> 95.2%` (`+10.4 п.п.`) | Автосравнение промптов `v1.0_baseline` vs `v2.0_enterprise` | Защита от регрессии промптов в 4 доменах (DoR, Test Design, Code Review, Delta) |
+| Syntax & Collect Validity | `= 100%` | **`100%`** | AST parse + Ruff + Docker изолированный collect | Предотвращение поломки CI/CD из-за синтаксических ошибок в сгенерированном коде |
+| Idempotency Leaks | `= 0` | **`0`** | SQLite `qaops_idempotency` audit | Исключение дублирования тикетов, веток, пушей и прогонов |
+| Recovery Rate (External Outages) | `>= 85%` | **`>= 88%`** | Статистика Circuit Breaker и Outbox | Бесперебойная работа при сбоях внешних API (Jira/Qase/Gemini) |
+| Release Quality Index (RQI) | `GO` (`0–100`) | **`99.3` / `98.5` / `98.9`** (`GO`) | Модуль `qaops.metrics` (5 Hard Gates + 2 Advisory + 7 AI Eval) | Объективное математическое решение о допуске релиза в прод (`GO / NO-GO`) |
+| Время полного прогона тестов | `< 3 мин` | `3.93s` API / `102.83s` UI / `114.43s` E2E | Параллельное исполнение в CI/CD | Быстрый Time-to-Feedback для инженеров |
+| Автономное покрытие самой платформы | `100% pass` | **`73 теста` (`17 unit + 56 qaops`)** | Pytest в `tests/unit/` и `tests/qaops/` (`25.87s`) | Стабильность и предсказуемость самого тестового фреймворка без живого SUT |
+
+### 4.2. Используемые датасеты и управление тестовыми данными (Datasets & TDM)
+
+| Датасет | Источник в репозитории | Назначение и объем |
+| :--- | :--- | :--- |
+| **Seeded Personas** | `data/users.py`, `conftest.py` | 3 эталонные роли (`admin@juice-sh.op`, `jim@juice-sh.op` с `$100`, `bender@juice-sh.op` с `$0`) + SQLite откат балансов `isolate_wallet_state` |
+| **Dynamic UUID4 Entities** | `tests/backend/`, `tests/frontend/`, `tests/api/` | Изолированные email вида `test_<uuid8>@juice-sh.op` (0 конфликтов `409` при параллельных прогонах) |
+| **RAG Knowledge Corpus** | `qaops/rag.py` | **86 чанков** по 3 доменам: спецификации Confluence/Jira (`docs/`), контракты Pydantic/OpenAPI (`schemas/`, `qaops/`), код `pages/` и `api/` |
+| **Promptfoo Golden Matrix** | `prompts/promptfooconfig.yaml` | **8 эталонных сценариев** (`PF-01..PF-08`) для `JS-40..42` + негативные антипаттерны (`JS-BAD-DOR`, `time.sleep(5)`) |
+| **WireMock & OpenAPI Cache** | `wiremock/mappings/`, `wiremock/__files/openapi_spec.json` | Герметичные стабы SUT/Jira/Telegram, локальный кэш OpenAPI 3.0 и сценарии Fault Injection (`429/503`) |
+| **Qase TMS Deduplication Set** | `scripts/qase_deduplicate_evaluator.py` | Тест-сьюты `JS-39` с 4-уровневой дедупликацией (нормализация, API-сигнатура, UI-контекст, Jaccard `>= 85%`) |
 
 ---
 

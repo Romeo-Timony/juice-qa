@@ -22,7 +22,7 @@ prompts/
 ├── code_review_audit/          # Домен 3: Код-ревью автотестов (Gate 2)
 │   ├── v1.0_baseline.md        # Базовый синтаксический аудит
 │   └── v2.0_enterprise.md      # Полный аудит (PEP8, Ruff, Allure, Pydantic, анти-flaky)
-└── delta_requirements/         # Домен 4: Дельта-уточнение требований
+└── delta_refinement/           # Домен 4: Дельта-уточнение требований
     ├── v1.0_baseline.md        # Простое объединение текста
     └── v2.0_enterprise.md      # Семантический мердж и оценка влияния на TMS
 ```
@@ -93,7 +93,8 @@ versions = registry.list_versions("dor_evaluation")
   from qaops.promptfoo_runner import run_promptfoo_benchmark
 
   report = run_promptfoo_benchmark()
-  assert report["passed"] is True
-  assert report["pass_rate"] == 1.0  # 8/8 эталонных сценариев пройдено
+  assert report.passed_tests == report.total_tests  # 8/8 эталонных сценариев пройдено
+  assert report.pass_rate == 1.0
+  # v1.0_baseline (84.8%) -> v2.0_enterprise (95.2%), прирост +10.4 п.п.
   ```
 - Отчет сохраняется в `logs/promptfoo_benchmark_report.json` и включается в финальный индекс качества релиза (Release Quality Index) и карточку Evidence Pack в Jira.
